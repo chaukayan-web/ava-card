@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Birthday Ava</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Serif+SC:wght@400;600&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #10080c;
+      --gold: #f5c97a;
+      --rose: #ff9cb5;
+      --cream: #fff7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #2b141d 0%, #170a10 55%, #0c0508 100%);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--cream);
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* Subtle cinematic vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 42%, rgba(8, 3, 6, 0.72) 100%);
+      z-index: 2;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(24, 12, 18, 0.56);
+      border: 1px solid rgba(245, 201, 122, 0.25);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.08rem;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      padding-right: 10px;
+      border-right: 1px solid rgba(245, 201, 122, 0.25);
+      white-space: nowrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(245, 201, 122, 0.38);
+      background: rgba(245, 201, 122, 0.12);
+      color: var(--cream);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(245, 201, 122, 0.26);
+      border-color: rgba(245, 201, 122, 0.75);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(255, 156, 181, 0.38), rgba(245, 201, 122, 0.38));
+      border-color: rgba(255, 200, 170, 0.65);
+    }
+
+    /* Bottom Hint */
+    .hud-bottom {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(18, 8, 12, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 0.78rem;
+      color: rgba(255, 247, 235, 0.85);
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    /* Fallback music toast if browser blocks autoplay */
+    #music-fallback {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      .hud-top {
+        top: 14px;
+        padding: 8px 12px;
+        gap: 8px;
+      }
+      .hud-title {
+        display: none;
+      }
+      .hud-bottom {
+        font-size: 0.7rem;
+        padding: 8px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="vignette"></div>
+
+  <!-- Minimal Modern English HUD -->
+  <div class="hud-top">
+    <div class="hud-title">Birthday Card</div>
+    <button id="toggleCardBtn" class="btn btn-primary">Open Card</button>
+    <button id="toggleMuteBtn" class="btn">Sound: On</button>
+  </div>
+
+  <button id="music-fallback" class="btn btn-primary">Tap to Play Music</button>
+
+  <div class="hud-bottom">
+    <span class="dot"></span>
+    <span>Click Card to Open / Close &nbsp;&bull;&nbsp; Drag to Rotate &nbsp;&bull;&nbsp; Scroll to Zoom</span>
+  </div>
+
+  <!-- Relative path for GitHub Pages (place first_snow.m4a in the same folder as index.html) -->
+  <audio id="bgMusic" src="./first_snow.m4a" preload="auto" loop playsinline></audio>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // -----------------------------
+    // 1. Audio Unlock & Playback
+    // -----------------------------
+    const bgMusic = document.getElementById('bgMusic');
+    const toggleMuteBtn = document.getElementById('toggleMuteBtn');
+    const musicFallbackBtn = document.getElementById('music-fallback');
+
+    let audioUnlocked = false;
+    let isMuted = false;
+
+    async function unlockAudio() {
+      if (audioUnlocked) return true;
+      try {
+        bgMusic.muted = true;
+        await bgMusic.play();
+        bgMusic.pause();
+        bgMusic.currentTime = 0;
+        bgMusic.muted = isMuted;
+        audioUnlocked = true;
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function playFirstSnowOnOpen() {
+      if (isMuted) return;
+      try {
+        bgMusic.muted = false;
+        await bgMusic.play();
+        musicFallbackBtn.style.display = 'none';
+      } catch (err) {
+        musicFallbackBtn.style.display = 'inline-block';
+      }
+    }
+
+    function pauseFirstSnowOnClose() {
+      bgMusic.pause();
+      musicFallbackBtn.style.display = 'none';
+    }
+
+    window.addEventListener('pointerdown', () => {
+      unlockAudio();
+    }, { once: true });
+
+    toggleMuteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      bgMusic.muted = isMuted;
+      toggleMuteBtn.textContent = isMuted ? 'Sound: Off' : 'Sound: On';
+      if (!isMuted && isCardOpen) {
+        playFirstSnowOnOpen();
+      }
+    });
+
+    musicFallbackBtn.addEventListener('click', async () => {
+      isMuted = false;
+      toggleMuteBtn.textContent = 'Sound: On';
+      await playFirstSnowOnOpen();
+    });
+
+    // -----------------------------
+    // 2. Scene, Camera, Renderer
+    // -----------------------------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x160a10, 0.048);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 3.6, 8.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxDistance = 15;
+    controls.minDistance = 4;
+    controls.maxPolarAngle = Math.PI * 0.78;
+    controls.minPolarAngle = Math.PI * 0.12;
+    controls.target.set(0, 0.3, 0);
+
+    // -----------------------------
+    // 3. Cinematic Candlelight Lighting
+    // -----------------------------
+    const ambientLight = new THREE.AmbientLight(0xffe1c4, 0.55);
+    scene.add(ambientLight);
+
+    const mainKeyLight = new THREE.DirectionalLight(0xfff1dc, 1.35);
+    mainKeyLight.position.set(4, 8, 6);
+    mainKeyLight.castShadow = true;
+    mainKeyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(mainKeyLight);
+
+    const rimLight = new THREE.PointLight(0xff8fab, 1.8, 18);
+    rimLight.position.set(-4.5, 3, -3.5);
+    scene.add(rimLight);
+
+    const candleLight1 = new THREE.PointLight(0xffaa44, 2.2, 12);
+    candleLight1.position.set(-2.6, 1.8, 2.2);
+    scene.add(candleLight1);
+
+    const candleLight2 = new THREE.PointLight(0xff9248, 2.0, 12);
+    candleLight2.position.set(2.8, 1.4, -1.8);
+    scene.add(candleLight2);
+
+    // -----------------------------
+    // 4. Procedural Glow & Bokeh Background
+    // -----------------------------
+    function createGlowTexture(innerColor, midColor) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, innerColor);
+      g.addColorStop(0.35, midColor);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const warmGlowTex = createGlowTexture('rgba(255,235,190,0.95)', 'rgba(255,160,90,0.35)');
+    const roseGlowTex = createGlowTexture('rgba(255,210,225,0.85)', 'rgba(255,110,150,0.28)');
+
+    const bokehGroup = new THREE.Group();
+    const bokehData = [];
+    for (let i = 0; i < 42; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: i % 3 === 0 ? roseGlowTex : warmGlowTex,
+        transparent: true,
+        opacity: 0.25 + Math.random() * 0.4,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sprite = new THREE.Sprite(mat);
+      const radius = 5.5 + Math.random() * 9.5;
+      const theta = Math.random() * Math.PI * 2;
+      const y = (Math.random() - 0.35) * 9;
+      sprite.position.set(Math.cos(theta) * radius, y, Math.sin(theta) * radius - 2.5);
+      const s = 0.65 + Math.random() * 1.9;
+      sprite.scale.set(s, s, 1);
+      bokehGroup.add(sprite);
+      bokehData.push({
+        sprite,
+        baseY: y,
+        baseOpacity: mat.opacity,
+        speed: 0.4 + Math.random() * 0.7,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    scene.add(bokehGroup);
+
+    // Subtle soft halo behind the card
+    const haloSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: warmGlowTex,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    haloSprite.position.set(0, 0.8, -2.2);
+    haloSprite.scale.set(11, 11, 1);
+    scene.add(haloSprite);
+
+    // -----------------------------
+    // 5. Card Textures (Cover & Inside Message)
+    // -----------------------------
+    function createCoverTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 768;
+      const ctx = canvas.getContext('2d');
+
+      // Warm cream-pink paper background
+      const bg = ctx.createLinearGradient(0, 0, 1024, 768);
+      bg.addColorStop(0, '#fff4ea');
+      bg.addColorStop(0.5, '#ffe7ef');
+      bg.addColorStop(1, '#fff1df');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1024, 768);
+
+      // Decorative double gold frame
+      ctx.strokeStyle = '#d9a456';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(36, 36, 952, 696);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(50, 50, 924, 668);
+
+      // Soft pastel confetti dots
+      const dotColors = ['#ff8fab', '#ffd166', '#90dbf4', '#cdb4db', '#ffafcc'];
+      for (let i = 0; i < 42; i++) {
+        ctx.fillStyle = dotColors[i % dotColors.length];
+        ctx.globalAlpha = 0.5;
+        const x = 90 + (i * 197) % 844;
+        const y = 90 + (i * 131) % 588;
+        ctx.beginPath();
+        ctx.arc(x, y, 5 + (i % 5) * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Top bunting
+      const buntingColors = ['#ff8fab', '#ffd166', '#90dbf4', '#cdb4db', '#a0e7a0'];
+      ctx.beginPath();
+      ctx.moveTo(140, 118);
+      ctx.quadraticCurveTo(512, 185, 884, 118);
+      ctx.strokeStyle = '#d9a456';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      for (let i = 0; i < 9; i++) {
+        const t = (i + 0.5) / 9;
+        const x = 140 + (884 - 140) * t;
+        const y = 118 + 67 * (4 * t * (1 - t)) * 0.5;
+        ctx.fillStyle = buntingColors[i % buntingColors.length];
+        ctx.beginPath();
+        ctx.moveTo(x - 22, y);
+        ctx.lineTo(x + 22, y);
+        ctx.lineTo(x, y + 42);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Cake Plate
+      ctx.fillStyle = '#e8d8cc';
+      ctx.beginPath();
+      ctx.ellipse(512, 578, 225, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fffaf5';
+      ctx.beginPath();
+      ctx.ellipse(512, 570, 210, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bottom Tier
+      ctx.fillStyle = '#ffadc6';
+      ctx.fillRect(342, 435, 340, 130);
+      ctx.beginPath();
+      ctx.ellipse(512, 565, 170, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Frosting drip bottom tier
+      ctx.fillStyle = '#fffaf0';
+      ctx.beginPath();
+      ctx.moveTo(342, 435);
+      for (let x = 342; x <= 682; x += 34) {
+        const drop = (x / 34) % 2 === 0 ? 48 : 26;
+        ctx.quadraticCurveTo(x + 17, 435 + drop, x + 34, 435);
+      }
+      ctx.lineTo(682, 435);
+      ctx.closePath();
+      ctx.fill();
+
+      // Top Tier
+      ctx.fillStyle = '#ffe18f';
+      ctx.fillRect(402, 325, 220, 110);
+      ctx.beginPath();
+      ctx.ellipse(512, 435, 110, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Frosting drip top tier
+      ctx.fillStyle = '#fffaf5';
+      ctx.beginPath();
+      ctx.moveTo(402, 325);
+      for (let x = 402; x <= 622; x += 27.5) {
+        const drop = Math.round(x / 27.5) % 2 === 0 ? 36 : 20;
+        ctx.quadraticCurveTo(x + 13.75, 325 + drop, x + 27.5, 325);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Colorful sprinkles on cake
+      const sprinkleColors = ['#ff5d8f', '#4ea8de', '#72efdd', '#9b5de5', '#f15bb5', '#fee440'];
+      for (let i = 0; i < 28; i++) {
+        ctx.fillStyle = sprinkleColors[i % sprinkleColors.length];
+        const sx = 365 + (i * 53) % 290;
+        const sy = i % 2 === 0 ? 500 + (i * 19) % 45 : 375 + (i * 13) % 40;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate((i * 0.7) % Math.PI);
+        ctx.fillRect(-7, -3, 14, 6);
+        ctx.restore();
+      }
+
+      // Three glowing candles
+      const candleXs = [455, 512, 569];
+      const candleCols = ['#90dbf4', '#ff8fab', '#cdb4db'];
+      candleXs.forEach((cx, idx) => {
+        ctx.fillStyle = candleCols[idx];
+        ctx.fillRect(cx - 8, 255, 16, 70);
+        // Flame halo
+        const fg = ctx.createRadialGradient(cx, 232, 2, cx, 232, 28);
+        fg.addColorStop(0, 'rgba(255,255,200,1)');
+        fg.addColorStop(0.4, 'rgba(255,180,60,0.75)');
+        fg.addColorStop(1, 'rgba(255,140,40,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(cx, 232, 28, 0, Math.PI * 2);
+        ctx.fill();
+        // Flame core
+        ctx.fillStyle = '#fff59d';
+        ctx.beginPath();
+        ctx.ellipse(cx, 235, 6, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // English Cover Title
+      ctx.fillStyle = '#6c3b4c';
+      ctx.textAlign = 'center';
+      ctx.font = '600 58px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText('Happy Birthday, Ava!', 512, 668);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createInsideMessageTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 768;
+      const ctx = canvas.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, 1024, 768);
+      bg.addColorStop(0, '#fffaf2');
+      bg.addColorStop(1, '#fff0f3');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1024, 768);
+
+      // Subtle border
+      ctx.strokeStyle = '#e0b068';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(36, 36, 952, 696);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(52, 52, 920, 664);
+
+      // Exact requested message using Mingti / 水木明体 style ('Noto Serif SC')
+      ctx.fillStyle = '#4a2934';
+      ctx.textAlign = 'center';
+
+      const lines = [
+        { text: 'Dear Ava,', font: '600 52px "Cormorant Garamond", "Noto Serif SC", serif', y: 150, color: '#a85a6f' },
+        { text: 'Happy Birthday!', font: '600 56px "Cormorant Garamond", "Noto Serif SC", serif', y: 220, color: '#c4813d' },
+        { text: '我最好的朋友蔡静晨', font: '600 40px "Noto Serif SC", "Songti SC", "SimSun", serif', y: 315, color: '#4a2934' },
+        { text: '希望你新的一年里', font: '400 36px "Noto Serif SC", "Songti SC", "SimSun", serif', y: 385, color: '#5c3643' },
+        { text: '可以少一些emo，多一些快乐', font: '400 36px "Noto Serif SC", "Songti SC", "SimSun", serif', y: 455, color: '#5c3643' },
+        { text: '无论在哪都能做自己', font: '400 36px "Noto Serif SC", "Songti SC", "SimSun", serif', y: 525, color: '#5c3643' },
+        { text: '祝你身体健康，平安，一切顺利！', font: '600 38px "Noto Serif SC", "Songti SC", "SimSun", serif', y: 605, color: '#8f475c' }
+      ];
+
+      lines.forEach(line => {
+        ctx.font = line.font;
+        ctx.fillStyle = line.color;
+        ctx.fillText(line.text, 512, line.y);
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createInsideTopTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 768;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff5f7';
+      ctx.fillRect(0, 0, 1024, 768);
+      ctx.strokeStyle = '#e0b068';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(42, 42, 940, 684);
+
+      // Soft decorative heart in the center of the upper flap
+      ctx.fillStyle = 'rgba(255, 143, 171, 0.25)';
+      ctx.beginPath();
+      const x = 512, y = 384, size = 120;
+      ctx.moveTo(x, y + size * 0.4);
+      ctx.bezierCurveTo(x - size, y - size * 0.3, x - size * 0.6, y - size * 1.1, x, y - size * 0.45);
+      ctx.bezierCurveTo(x + size * 0.6, y - size * 1.1, x + size, y - size * 0.3, x, y + size * 0.4);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const coverTexture = createCoverTexture();
+    const messageTexture = createInsideMessageTexture();
+    const insideTopTexture = createInsideTopTexture();
+
+    // -----------------------------
+    // 6. Build 3D Birthday Card (Upward Hinge)
+    // -----------------------------
+    const cardW = 4.6;
+    const cardD = 3.45;
+    const cardT = 0.08;
+
+    const cardRoot = new THREE.Group();
+    scene.add(cardRoot);
+
+    const paperEdgeMat = new THREE.MeshStandardMaterial({ color: 0xf4e3d7, roughness: 0.6 });
+    const backMat = new THREE.MeshStandardMaterial({ color: 0xffeef2, roughness: 0.55 });
+
+    // Base panel (stationary bottom with the birthday message on top)
+    const baseGeo = new THREE.BoxGeometry(cardW, cardT, cardD);
+    const baseMaterials = [
+      paperEdgeMat,
+      paperEdgeMat,
+      new THREE.MeshStandardMaterial({ map: messageTexture, roughness: 0.45 }), // top face (inside message)
+      backMat, // bottom face
+      paperEdgeMat,
+      paperEdgeMat
+    ];
+    const baseMesh = new THREE.Mesh(baseGeo, baseMaterials);
+    baseMesh.castShadow = true;
+    baseMesh.receiveShadow = true;
+    cardRoot.add(baseMesh);
+
+    // Top cover hinge along the back edge (z = -cardD/2)
+    const hingeGroup = new THREE.Group();
+    hingeGroup.position.set(0, cardT, -cardD / 2);
+    cardRoot.add(hingeGroup);
+
+    const coverGeo = new THREE.BoxGeometry(cardW, cardT, cardD);
+    const coverMaterials = [
+      paperEdgeMat,
+      paperEdgeMat,
+      new THREE.MeshStandardMaterial({ map: coverTexture, roughness: 0.42 }), // outside cover facing up when closed
+      new THREE.MeshStandardMaterial({ map: insideTopTexture, roughness: 0.5 }), // inside upper flap
+      paperEdgeMat,
+      paperEdgeMat
+    ];
+    const coverMesh = new THREE.Mesh(coverGeo, coverMaterials);
+    coverMesh.position.set(0, 0, cardD / 2);
+    coverMesh.castShadow = true;
+    coverMesh.receiveShadow = true;
+    hingeGroup.add(coverMesh);
+
+    // -----------------------------
+    // 7. Heart Confetti & Ribbons Burst
+    // -----------------------------
+    function createHeartGeometry() {
+      const s = new THREE.Shape();
+      s.moveTo(0, 0.25);
+      s.bezierCurveTo(0, 0.25, -0.05, 0.45, -0.25, 0.45);
+      s.bezierCurveTo(-0.55, 0.45, -0.55, 0.05, -0.55, 0.05);
+      s.bezierCurveTo(-0.55, -0.2, -0.35, -0.42, 0, -0.65);
+      s.bezierCurveTo(0.35, -0.42, 0.55, -0.2, 0.55, 0.05);
+      s.bezierCurveTo(0.55, 0.05, 0.55, 0.45, 0.25, 0.45);
+      s.bezierCurveTo(0.05, 0.45, 0, 0.25, 0, 0.25);
+      return new THREE.ShapeGeometry(s);
+    }
+
+    const heartGeo = createHeartGeometry();
+    const ribbonGeo = new THREE.PlaneGeometry(0.14, 0.55);
+    const confettiPalette = [0xff5d8f, 0xff9cb5, 0xffd166, 0x90dbf4, 0xc77dff, 0x72efdd, 0xfff0f3];
+    const confettiParticles = [];
+
+    function spawnConfettiBurst() {
+      const count = 90;
+      for (let i = 0; i < count; i++) {
+        const isHeart = i % 2 === 0;
+        const mat = new THREE.MeshStandardMaterial({
+          color: confettiPalette[i % confettiPalette.length],
+          emissive: confettiPalette[i % confettiPalette.length],
+          emissiveIntensity: 0.28,
+          side: THREE.DoubleSide,
+          roughness: 0.35
+        });
+        const mesh = new THREE.Mesh(isHeart ? heartGeo : ribbonGeo, mat);
+        const scale = isHeart ? 0.16 + Math.random() * 0.16 : 0.65 + Math.random() * 0.5;
+        mesh.scale.setScalar(scale);
+        mesh.position.set(
+          (Math.random() - 0.5) * 1.4,
+          0.18,
+          (Math.random() - 0.5) * 0.9
+        );
+        scene.add(mesh);
+
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.6 + Math.random() * 2.8;
+        confettiParticles.push({
+          mesh,
+          vel: new THREE.Vector3(
+            Math.cos(angle) * speed * 0.85,
+            3.6 + Math.random() * 3.2,
+            Math.sin(angle) * speed * 0.85
+          ),
+          rotVel: new THREE.Vector3(
+            (Math.random() - 0.5) * 8,
+            (Math.random() - 0.5) * 8,
+            (Math.random() - 0.5) * 8
+          ),
+          life: 0,
+          maxLife: 3.4 + Math.random() * 1.6
+        });
+      }
+    }
+
+    // -----------------------------
+    // 8. Card Open / Close State & Click Interaction
+    // -----------------------------
+    let isCardOpen = false;
+    let targetAngle = 0; // 0 = closed, -Math.PI * 0.68 = smoothly flipped upward open
+    const toggleCardBtn = document.getElementById('toggleCardBtn');
+
+    async function setCardOpen(open) {
+      if (open === isCardOpen) return;
+      isCardOpen = open;
+      targetAngle = isCardOpen ? -Math.PI * 0.68 : 0;
+      toggleCardBtn.textContent = isCardOpen ? 'Close Card' : 'Open Card';
+
+      if (isCardOpen) {
+        spawnConfettiBurst();
+        await playFirstSnowOnOpen();
+      } else {
+        pauseFirstSnowOnClose();
+      }
+    }
+
+    toggleCardBtn.addEventListener('click', () => {
+      setCardOpen(!isCardOpen);
+    });
+
+    // Click/tap directly on the 3D card (ignoring drags)
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return; // user was dragging to rotate
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects([baseMesh, coverMesh], false);
+      if (hits.length > 0) {
+        setCardOpen(!isCardOpen);
+      }
+    });
+
+    // Re-render message texture once Noto Serif SC font finishes loading
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        const updatedMsg = createInsideMessageTexture();
+        baseMesh.material[2].map = updatedMsg;
+        baseMesh.material[2].needsUpdate = true;
+
+        const updatedCover = createCoverTexture();
+        coverMesh.material[2].map = updatedCover;
+        coverMesh.material[2].needsUpdate = true;
+      });
+    }
+
+    // -----------------------------
+    // 9. Animation Loop & Resize
+    // -----------------------------
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Smooth upward hinge animation
+      hingeGroup.rotation.x += (targetAngle - hingeGroup.rotation.x) * Math.min(dt * 5.2, 1);
+
+      // Gentle floating card motion
+      cardRoot.position.y = Math.sin(elapsed * 1.1) * 0.08;
+
+      // Flickering candlelight
+      candleLight1.intensity = 2.0 + Math.sin(elapsed * 5.2) * 0.28 + Math.sin(elapsed * 11.7) * 0.14;
+      candleLight2.intensity = 1.85 + Math.cos(elapsed * 4.3) * 0.25 + Math.sin(elapsed * 9.3) * 0.12;
+
+      // Subtle floating bokeh
+      bokehData.forEach(b => {
+        b.sprite.position.y = b.baseY + Math.sin(elapsed * b.speed + b.phase) * 0.35;
+        b.sprite.material.opacity = b.baseOpacity * (0.78 + 0.22 * Math.sin(elapsed * b.speed * 1.8 + b.phase));
+      });
+
+      // Update confetti physics
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.life += dt;
+        p.vel.y -= 5.8 * dt; // gravity
+        p.vel.x *= 0.985;
+        p.vel.z *= 0.985;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.rotation.x += p.rotVel.x * dt;
+        p.mesh.rotation.y += p.rotVel.y * dt;
+        p.mesh.rotation.z += p.rotVel.z * dt;
+
+        if (p.life > p.maxLife * 0.65) {
+          const fade = 1 - (p.life - p.maxLife * 0.65) / (p.maxLife * 0.35);
+          p.mesh.material.transparent = true;
+          p.mesh.material.opacity = Math.max(fade, 0);
+        }
+
+        if (p.life >= p.maxLife) {
+          scene.remove(p.mesh);
+          p.mesh.material.dispose();
+          confettiParticles.splice(i, 1);
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
